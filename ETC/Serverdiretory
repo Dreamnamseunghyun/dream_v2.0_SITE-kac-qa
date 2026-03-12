@@ -1,0 +1,19 @@
+웹서버 폴더구조
+
+1. 운영
+1)D:\GMMS_Service\CTXContents=context
+2)D:\GMMS_Service\mware_data=파일폴더
+3)D:\GMMS_Service\WebServer=톰캣서버
+
+2. 개발
+1)D:\GMMS_Service_Dev\CTXContents=context
+2)D:\GMMS_Service_Dev\mware_data=파일폴더
+3)D:\GMMS_Service_Dev\WebServer=톰캣서버
+
+3. PDA
+1)D:\Mobile_Service\autoupdate=업데이트 파일 저장 및 버전관리
+2)D:\Mobile_Service\lang=언어파일
+3)D:\Mobile_Service\log=로그
+4)D:\Mobile_Service\mobile=context
+5)D:\Mobile_Service\PDA_FILE=파일폴더
+6)D:\Mobile_Service\Web_server=톰캣서버

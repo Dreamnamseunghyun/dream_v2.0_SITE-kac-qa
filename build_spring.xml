@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- DO NOT EDIT -->
+<!-- This file is automatically regenerated for each new XDoclet generation. -->
+<!-- Any changes you make to this file will be overwritten. If you want -->
+<!-- to edit this file, make a copy and rename it for your own use. -->
+
+<project name="monitor XDoclet Generation" default="WebDocletTask">
+	<property name="project.dir" value="./"></property>
+	<property name="lib.dir" value="${project.dir}/WebContent/WEB-INF/lib" />
+	<!-- User Defind Config start -->
+	<property name="build.dir" value="build" />
+	<property name="extLibs.dir" value="libs">
+
+	</property>
+	<property name="src.dir" value="${project.dir}/JavaSource">
+	</property>
+	<!-- User Defind Config end -->
+	<path id="xdoclet.classpath">
+		<fileset dir="${lib.dir}">
+			<include name="*.jar" />
+		</fileset>
+		<fileset dir="${extLibs.dir}">
+			<include name="**/*.jar" />
+		</fileset>
+	</path>
+	<target name="WebDocletTask" description="Standard Web" depends="prepare">
+		<taskdef classpathref="xdoclet.classpath" classname="xdoclet.modules.spring.SpringDocletTask" name="springdoclet" />
+		<echo>############################################################</echo>
+		<echo>##                                                        ##</echo>
+		<echo>## Spring Context XML Generate!                           ##</echo>
+		<echo>##                                                        ##</echo>
+		<echo>############################################################</echo>
+		<springdoclet destdir="${project.dir}/WebContent/WEB-INF/config" verbose="true" mergeDir="merge">
+			<fileset dir="${src.dir}" includes="**/*.java">
+			</fileset >
+			<springxml destinationFile="applicationContext-impl.xml">
+			</springxml>
+		</springdoclet>
+	</target>
+	<target name="prepare">
+		<tstamp>
+			<format property="DSTAMP" pattern="yyyy-MM-dd" />
+			<format property="TSTAMP" pattern="HH:mm" />
+		</tstamp>
+		<echo message="Build started at : ${DSTAMP}-${TSTAMP}">
+		</echo>
+	</target>
+	<!--
+	    <echo>############################################################</echo>
+		<echo>##                                                        ##</echo>
+		<echo>## Running WebDocletTask End                              ##</echo>
+		<echo>##                                                        ##</echo>
+		<echo>############################################################</echo>
+
+
+	<target name="clean" depends="prepare">
+		<delete dir="${dist.dir}">
+		</delete>
+		<delete dir="${build.dir}">
+		</delete>
+	</target>
+	<target name="main" depends="clean, web.build">
+		<copy todir="${build.dir}/monitoring">
+			<fileset dir="${project.dir}/WebContent/monitoring">
+			</fileset>
+		</copy>
+		<copy todir="${build.dir}/WEB-INF">
+			<fileset dir="${project.dir}/WebContent/WEB-INF">
+				<exclude name="**/struts-config.xml" />
+				<exclude name="**/weblogic.xml" />
+				<exclude name="**/web.xml" />
+				<exclude name="**/validator-rules.xml" />
+				<exclude name="**/applicationContext-test.xml" />
+				<exclude name="**/*tld" />
+				<exclude name="**/*.jar" />
+			</fileset>
+		</copy>
+	</target>
+-->
+</project>

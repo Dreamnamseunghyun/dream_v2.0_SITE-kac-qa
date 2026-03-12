@@ -1,0 +1,4 @@
+D:\GMMS_Service\Web_server\webapps\ROOT
+경로의 index.jsp내에 아래 코드 추가
+
+<%response.sendRedirect("http://gmms.hyundai-mseat.com/gmms/index.do");%> 

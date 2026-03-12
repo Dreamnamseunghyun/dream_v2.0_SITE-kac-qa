@@ -1,0 +1,6 @@
+ 
+	local_policy.jar
+	US_export_policy.jar
+
+	파일 두개를 java / JRE / lib / security 에복사해야 AES Encrypt 기능 사용가능.
+	(Illegal key lenghth error 방지 16 비트아닌 32비트 암호화 사용)

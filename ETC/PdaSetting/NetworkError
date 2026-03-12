@@ -1,0 +1,11 @@
+* PDA 네트워크 잡히지 않을 때 설정방법 #1
+ 1) 증상 : ssid,password 모두 정확히 입력하였고, IT담당자가 MAC Address도 등록해준 상태인데도 불구하고
+                     무선 네트워크 접속이 되지 않는다.(다이모스 멕시코 SLP법인)
+ 
+ 2) 해결 : 1- PDA 메인화면 아래 부분에 Fusion이라는 버튼 클릭
+         2- Options 버튼 클릭
+         3- select box 에서 Regulatory 선택
+         4- Enable 802.11d 체크박스 해제
+         5- Save 
+         
+         

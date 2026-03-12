@@ -1,0 +1,35 @@
+톰캣 메모리 설정.
+
+
+1. Windows
+톰캣/bin/startup.bat 파일에 아래 코드 추가
+
+set "CATALINA_OPTS=-XX:MaxPermSize=128m"
+
+
+/** 위치 */
+
+rem Start script for the CATALINA Server
+rem
+rem $Id: startup.bat 908749 2010-02-10 23:26:42Z markt $
+rem ---------------------------------------------------------------------------
+
+위부분 아래
+
+2. Linux
+톰캣/bin/catalina.sh 파일에 아래코드 추가
+
+JAVA_OPTS="-Djava.awt.headless=true -server -Xms2048m -Xmx3072m -XX:NewSize=256m -XX:MaxNewSize=256m -XX:PermSize=256m -XX:MaxPermSize=256m -XX:+DisableExplicitGC"
+
+/** 위치 */
+# OS specific support.  $var _must_ be set to either true or false.
+cygwin=false
+darwin=false
+os400=false
+case "`uname`" in
+CYGWIN*) cygwin=true;;
+Darwin*) darwin=true;;
+OS400*) os400=true;;
+esac
+
+위 부분 아래

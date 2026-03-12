@@ -1,0 +1,519 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE beans PUBLIC
+    "-//SPRING//DTD BEAN//EN"
+    "http://www.springframework.org/dtd/spring-beans.dtd">
+
+	
+<beans default-autowire="no" default-lazy-init="false"
+	default-dependency-check="none">
+	<!-- JNDI DataSource for J2EE environments -->
+	<bean id="dataSource"
+		class="common.db.JndiObjectFactoryBeanUtil">
+		<property name="jndiName">
+			<value>com.emaintec.datasource</value>
+		</property>
+	</bean>
+	<!-- Transaction manager for a single JDBC DataSource (alternative to JTA) -->
+	<bean id="transactionManager"
+		class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+		<property name="dataSource">
+			<ref local="dataSource" />
+		</property>
+	</bean>
+    <bean id="defaultTransactionProxy" class="org.springframework.transaction.interceptor.TransactionProxyFactoryBean"
+	     abstract="true">
+	   <property name="transactionManager" ref="transactionManager"/>
+	   <property name="transactionAttributes">
+	      <props>
+		  	<prop key="*">
+		    	PROPAGATION_REQUIRED,
+		        -java.lang.Exception
+		    </prop>
+	      </props>
+	   </property>
+	</bean>
+	<!-- 스케줄링 시작 -->
+	<!-- 스케쥴러 Object 설정 -->
+	<!-- 스케쥴러 Object를 가지고 JobDetail 생성 -->
+	<!-- MethodInvoing 방식 - 스케쥴러에서 실행할 객체와 메소드를 지정한다. -->
+	<!-- 생성된 trigger 를 가지고 SchedulerFactoryBean 을 생성한다. -->
+	<!-- JobDetail 로 CronTrigger 생성 -->
+    <!-- cronExpression 에서는 주기를 설정한다. 이 부분은 Quartz trigger 부분을 참고할 것 -->
+    <!-- 0 1:분(0~59) 2:시(0~23) 3:일(0~31) 4:월(1~12) 5:요일(0~7,7:일요일, 1:월요일)  -->
+    <!-- Seconds    0-59    , - * / 
+		Minutes    0-59    , - * / 
+		Hours    0-23    , - * / 
+		Day-of-month    1-31    , - * ? / L W 
+		Month    1-12 or JAN-DEC    , - * / 
+		Day-of-Week    1-7 or SUN-SAT    , - * ? / L # 
+		Year (Optional)    empty, 1970-2099    , - * / 
+		자릿수마다 의미는 위와 같다.
+		순서대로 초/분/시/한달중 몇번째일/월/요일중몇번째요일/년도. -->
+		
+    <!-- 예방작업 전체일정을 생성하는 프로그램.( 매일 1회 01시 ) -->
+    <bean id="maBatchMakeScheduleAllMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_PM_MAKE_SCHEDULE_BYALL</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchMakeScheduleAllSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchMakeScheduleAllMethod" /></property>
+        <property name="cronExpression"><value>0 0 1 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchMakeScheduleAllSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 예방작업 일정에서 작업서(WO)를 자동으로 발행해 주는 프로그램.( 매일 1회 01시 30분 ) -->
+    <bean id="maBatchMakeWorkOrderMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_PM_MAKE_WO_BYALL</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchMakeWorkOrderSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchMakeWorkOrderMethod" /></property>
+        <property name="cronExpression"><value>0 30 1 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchMakeWorkOrderSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 일별로 사용현황모니터링 데이터를 집계해주는 프로그램.( 매일 1회 01시 40분 ) -->
+    <bean id="maBatchUpdUsrPtDayMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_MAKE_USE_MONITORING</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchUpdUsrPtDaySchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchUpdUsrPtDayMethod" /></property>
+        <property name="cronExpression"><value>0 40 1 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchUpdUsrPtDaySchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP 부품 싱크 프로그램.( 매일 02시 00분에 실행 ) -->
+    <bean id="maBatchErpPartsSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_PTMSTR_KAC</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchErpPartsSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchErpPartsSyncMethod" /></property>
+        <property name="cronExpression"><value>0 0 2 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchErpPartsSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP Plant 싱크 프로그램.( 매일 새벽 2시 20분에 실행 ) -->
+    <bean id="maBatchErpPtPlantSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_PLANT_KAC</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchErpPtPlantSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchErpPtPlantSyncMethod" /></property>
+        <property name="cronExpression"><value>0 20 2 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchErpPtPlantSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP Warehouse 싱크 프로그램.( 매일 새벽 2시 30분에 실행 ) -->
+    <bean id="maBatchErpPtWarehouseSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_WAREHOUSE_KAC</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchErpPtWarehouseSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchErpPtWarehouseSyncMethod" /></property>
+        <property name="cronExpression"><value>0 30 2 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchErpPtWarehouseSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP 부품 재고 싱크 프로그램.( 매일 새벽 2시 40분에 실행 ) -->
+    <bean id="maBatchErpPtStockSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_PTSTOCK_KAC</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchErpPtStockSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchErpPtStockSyncMethod" /></property>
+        <property name="cronExpression"><value>0 40 2 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchErpPtStockSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP 부품 Serial Sync 데이터 프로그램.( 매일 새벽 3시 10분에 실행 ) -->
+    <bean id="maBatchErpPtSerialSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_SERIAL_PARTS</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchErpPtSerialSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchErpPtSerialSyncMethod" /></property>
+        <property name="cronExpression"><value>0 10 3 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchErpPtSerialSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP 부품 재활용 Sync 데이터 프로그램.( 매일 새벽 3시 20분에 실행 ) -->
+    <bean id="maBatchErpPtRecSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_RECPTSTOCK_KAC</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchErpPtRecSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchErpPtRecSyncMethod" /></property>
+        <property name="cronExpression"><value>0 20 3 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchErpPtRecSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- default  투자금액을 셋팅해주는 프로그램.( 매일 1회 03시 30분 ) -->
+    <bean id="maBatchPmMakeInvestAmtMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_MAKE_TAINVESTAMT</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchPmMakeInvestAmtSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchPmMakeInvestAmtMethod" /></property>
+        <property name="cronExpression"><value>0 30 3 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchPmMakeInvestAmtSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- default  라인가동시간을 셋팅해주는 프로그램.( 매일 1회 03시 40분 ) -->
+    <bean id="maBatchPmMakeLnWrkTimeMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_MAKE_TALNWRKTIME</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchPmMakeLnWrkTimeSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchPmMakeLnWrkTimeMethod" /></property>
+        <property name="cronExpression"><value>0 40 3 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchPmMakeLnWrkTimeSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 공장 가동카렌다를 default로 만들어주는 프로그램.( 매일새벽 3시 50분에 실행 ) -->
+    <bean id="maBatchSetWorkCalendarMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_SETDEFAULT_DUMYDAYS</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchSetWorkCalendarSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchSetWorkCalendarMethod" /></property>
+        <property name="cronExpression"><value>0 50 3 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchSetWorkCalendarSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 일별고장율 데이터를 집계하는 프로그램[전월 1일부터 오늘까지 재생성].( 매일새벽 4시 00분에 실행 ) -->
+    <bean id="maBatchKpiMakeTakpidlocdnMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAKPIDLOCDN</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTakpidlocdnSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTakpidlocdnMethod" /></property>
+        <property name="cronExpression"><value>0 0 4 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTakpidlocdnSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 월별고장율 데이터를 집계하는 프로그램[전월,당월 재생성].( 매일새벽 4시 10분에 실행 ) -->
+    <bean id="maBatchKpiMakeTakpimlocdnMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAKPIMLOCDN</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTakpimlocdnSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTakpimlocdnMethod" /></property>
+        <property name="cronExpression"><value>0 10 4 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTakpimlocdnSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 설비종류별고장율 데이터를 집계하는 프로그램[전월 1일부터 오늘까지 재생성].( 매일새벽 4시 20분에 실행 ) -->
+    <bean id="maBatchKpiMakeTakpidlocctgdnMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAKPIDLOCCTGDN</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTakpidlocctgdnSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTakpidlocctgdnMethod" /></property>
+        <property name="cronExpression"><value>0 20 4 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTakpidlocctgdnSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 설비종류별 고장율 데이터를 월별로 집계.( 매일새벽 4시 30분에 실행 ) -->
+    <bean id="maBatchKpiMakeTakpimlocctgdnMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAKPIMLOCCTGDN</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTakpimlocctgdnSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTakpimlocctgdnMethod" /></property>
+        <property name="cronExpression"><value>0 30 4 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTakpimlocctgdnSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 월간보전항목 지표 데이터를 생성하는 프로그램.( 매일새벽 4시 40분에 실행 ) -->
+    <bean id="maBatchKpiMakeTakpimmpointMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAKPIMMPOINT</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTakpimmpointSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTakpimmpointMethod" /></property>
+        <property name="cronExpression"><value>0 40 4 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTakpimmpointSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 주간단위 고장지표 데이터를 생성하는 프로그램.( 매일새벽 4시 50분에 실행 ) -->
+    <bean id="maBatchKpiMakeTakpiwmpointMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAKPIWMPOINT</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTakpiwmpointSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTakpiwmpointMethod" /></property>
+        <property name="cronExpression"><value>0 50 4 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTakpiwmpointSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 월간교육계획 지표 데이터를 생성하는 프로그램.( 매일새벽 5시 00분에 실행 ) -->
+    <bean id="maBatchKpiMakeTakpimeduMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAKPIMEDU</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTakpimeduSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTakpimeduMethod" /></property>
+        <property name="cronExpression"><value>0 0 5 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTakpimeduSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- 월간 수불부를 생성하는 프로그램.( 매일새벽 5시 10분에 실행 ) -->
+    <bean id="maBatchKpiMakeTaptmonthlystockMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_KPI_MAKE_TAPTMONTHLYSTOCK</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchKpiMakeTaptmonthlystockSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchKpiMakeTaptmonthlystockMethod" /></property>
+        <property name="cronExpression"><value>0 10 5 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchKpiMakeTaptmonthlystockSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP 부서를 Sync하는 프로그램.( 매일새벽 5시 20분에 실행 ) -->
+    <bean id="maBatchDeptSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_DEPT_KAC</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchDeptSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchDeptSyncMethod" /></property>
+        <property name="cronExpression"><value>0 20 5 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchDeptSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    <!-- ERP 사원을 Sync하는 프로그램.( 매일새벽 5시 30분에 실행 ) -->
+    <bean id="maBatchEmpSyncMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_IF_EMP_KAC</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchEmpSyncSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchEmpSyncMethod" /></property>
+        <property name="cronExpression"><value>0 30 5 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchEmpSyncSchedule"/>
+            </list>
+        </property>
+    </bean>
+    
+    <!-- 4Weeks PM Generator ( 매일 새벽 1시 35분에 실행 ) -->
+    <bean id="maBatchFourWeekMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_WOMAKE_4WP_BYALL</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchFourWeekchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchFourWeekMethod" /></property>
+        <property name="cronExpression"><value>0 35 1 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchFourWeekchedule"/>
+            </list>
+        </property>
+    </bean>
+    
+    <!-- Daily EqType Work Table ( 매일 밤 11시 30분에 실행 )
+    <bean id="maBatchDailyEqTypeWorkTableMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_EDU_MAKE_WORK_EQCTG_TABLE</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchDailyEqTypeWorkTableSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchDailyEqTypeWorkTableMethod" /></property>
+        <property name="cronExpression"><value>0 30 23 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchDailyEqTypeWorkTableSchedule"/>
+            </list>
+        </property>
+    </bean>
+     -->
+
+    <!-- Daily Work Table Year ( 매년 1월 1일 새벽 1시 10분에 실행 ) -->
+    <bean id="maBatchDailyWorkTableMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_EDU_MAKE_WORK_TABLE_YEAR</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchDailyWorkTableSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchDailyWorkTableMethod" /></property>
+        <property name="cronExpression"><value>0 10 1 1 1 ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchDailyWorkTableSchedule"/>
+            </list>
+        </property>
+    </bean>
+    
+    <!-- Check User Certify ( 매일 새벽 2시 10분에 실행 ) -->
+    <bean id="maBatchCheckCertMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maBatchService" /></property>
+        <property name="targetMethod"><value>SP_EDU_CHECK_CERT</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maBatchCheckCertSchedule" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maBatchCheckCertMethod" /></property>
+        <property name="cronExpression"><value>0 10 2 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maBatchCheckCertSchedule"/>
+            </list>
+        </property>
+    </bean>
+    
+    <!-- 정기교체작업으로 등록된 자재의 교체작업 전(1개월) 메일로 해당현장에 메일링.( 매일새벽 6시에 실행 ) -->
+    <bean id="maWoResultMstrMailListServiceMethod" class="org.springframework.scheduling.quartz.MethodInvokingJobDetailFactoryBean">
+        <property name="targetObject"><ref bean="maWoResultMstrDetailService" /></property>
+        <property name="targetMethod"><value>sendWoResultMstrDetailEmail</value></property>
+        <property name="concurrent"><value>false</value></property>
+    </bean>
+    <bean id="maWoResultMstrMailListService" class="org.springframework.scheduling.quartz.CronTriggerBean">
+        <property name="jobDetail"><ref bean="maWoResultMstrMailListServiceMethod" /></property>
+        <property name="cronExpression"><value>0 0 6 * * ?</value></property>
+    </bean>
+    <bean class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="triggers">
+            <list>
+                <ref bean="maWoResultMstrMailListService"/>
+            </list>
+        </property>
+    </bean>      
+</beans>

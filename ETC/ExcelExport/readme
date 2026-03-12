@@ -1,0 +1,8 @@
+ 
+	<Connector connectionTimeout="20000" port="8080" protocol="HTTP/1.1" redirectPort="8443" maxPostSize="-1"/>
+	
+	Server.xml에 maxPostSize="-1"을 추가해준다.
+	
+	기본적으로 2M Size라 그보다 많을 경우 Error가 난다.
+	
+	-1하면 Max Size로 Post 전송이 가능.

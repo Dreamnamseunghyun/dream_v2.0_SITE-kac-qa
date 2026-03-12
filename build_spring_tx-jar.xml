@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="monitor JAR Generation" default="JarTask">
+	<property name="project.dir" value="./"></property>
+	<property name="class.dir" value="${project.dir}WebContent/WEB-INF" />
+	<target name="JarTask" description="Standard Web" depends="prepare">
+        <jar destfile="${project.dir}/libs/xdoclet/xdoclet-spring-txbn.jar"
+            basedir="${class.dir}/classes"
+        >
+        	<include name="xdoclet/modules/spring_txbn/**/*" />
+        	<include name="META-INF/*.xml" />
+		</jar>
+	</target>
+	<target name="prepare">
+		<tstamp>
+			<format property="DSTAMP" pattern="yyyy-MM-dd" />
+			<format property="TSTAMP" pattern="HH:mm" />
+		</tstamp>
+		<echo message="Build started at : ${DSTAMP}-${TSTAMP}">
+		</echo>
+	</target>
+</project>

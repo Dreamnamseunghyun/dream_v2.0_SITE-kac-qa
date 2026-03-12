@@ -1,0 +1,17 @@
+$
+SELECT
+      x.item_no itemNo
+      ,x.description itemDesc
+      ,x.item_no equipNo --barcode
+FROM  TAEQUIPMENT x
+WHERE 1=1
+AND   comp_no = '^param1'
+AND   equip_id IN (SELECT
+                         a.equip_id
+                   FROM  TAEQQRPRINT a
+                   WHERE 1=1
+                   AND   a.comp_no = '^param1'
+                   AND   a.user_id = '^param2'
+                  )
+                  ORDER BY x.ord_no
+/

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context>
+
+    <!-- 공항공사 본사 kac_qa DB(ORACLE) 
+    -->
+    <Resource auth="Container" driverClassName="oracle.jdbc.driver.OracleDriver"
+    maxActive="16" maxIdle="16" maxWait="-1" name="com.emaintec.datasource"
+    type="javax.sql.DataSource" url="jdbc:oracle:thin:@202.133.21.133:1522:dream"
+    factory="org.apache.tomcat.jdbc.pool.DataSourceFactory" testWhileIdle="true" timeBetweenEvictionRunsMillis="30000"
+    validationQuery="select 1 from dual" testOnBorrow="false"
+    username="kac_adv_qa"
+    password="kac_adv_qa" />
+    
+</Context>

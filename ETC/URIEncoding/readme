@@ -1,0 +1,12 @@
+ 
+	톰캣 서버의 인코딩 방법
+	 - server.xml 파일 내 Connector 태그 안에
+	   URIEncoding="utf-8" 삽입
+	   
+	<예시>
+	<Connector 	connectionTimeout="20000" port="8080" 
+				protocol="HTTP/1.1" 
+				redirectPort="8443" 
+				URIEncoding="utf-8" 
+				maxPostSize="-1"/>
+    

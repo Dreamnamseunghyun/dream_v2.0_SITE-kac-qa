@@ -1,0 +1,46 @@
+지울파일입니다.... 이규선
+
+select 
+*
+from
+(
+select tu.user_no,MAX(emp_name)empName,max((SELECT y.description from tadept y where y.dept_id=te.dept_id)) deptDesc, count(*)count FROM 
+talogincclog log, taemp te, tauser tu                                            
+WHERE log.comp_no = te.comp_no                                                        
+AND log.comp_no = tu.comp_no                                                            
+AND log.user_id = tu.user_id                                                            
+AND tu.emp_id = te.emp_id 
+AND  log.comp_no = '100'
+and log.login_date>='20160829'
+and user_no NOT IN ('ADMIN','ADMIN0','699903','5701269')
+group by tu.user_no
+)
+order by count desc
+
+
+
+***로그인 안한유저****
+
+
+
+select 
+b.user_no,
+b.user_name,
+b.deptdesc
+from
+(
+select 
+(select z.emp_no from taemp z where z.emp_id=x.emp_id)user_no,
+x.user_name,
+(SELECT y.description from tadept y where y.dept_id=(select z.dept_id from taemp z where z.emp_id=x.emp_id)) deptDesc,
+(select NVL(MAX(y.login_date),'0') from talogincclog y where x.user_id=y.user_id )mLoginDate
+from tauser x
+where user_no not in('ADMIN00','EMP00','EMP01','PDA','ADMIN2','ADMIN5','1607','5701269')
+)b 
+where b.mLoginDate <20160914
+order by user_name asc
+
+
+***전송자 목록
+
+nambbang@hyundai-autoever.com;klog100@hyundai-dymos.com;hyunjin.kim@hyundai-mseat.com;716013@hyundai-mseat.com;714010@hyundai-mseat.com
